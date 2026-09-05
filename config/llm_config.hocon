@@ -1,0 +1,6 @@
+{
+    "llm_config": {
+        "model_name": "gemini-3.6-flash",
+        "temperature": 1.0
+    }
+}

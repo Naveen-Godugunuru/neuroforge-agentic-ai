@@ -1,0 +1,232 @@
+{
+   "llm_config": {
+       "model_name": "gemini-3.6-flash",
+       "temperature": 1.0
+   },
+   "max_execution_seconds": 600,
+   "max_steps": 50,
+   "metadata": {
+       "description": "Production incident response multi-agent system for ServiceNow incidents and Splunk investigation.",
+       "tags": [
+           "production-support",
+           "incident-management",
+           "servicenow",
+           "splunk",
+           "rca"
+       ],
+       "sample_queries": [
+           "Analyze ServiceNow incident INC0012345",
+           "Investigate this P1 production incident and provide RCA",
+           "Recommend remediation for this production outage"
+       ]
+   },
+   "tools": [
+       {
+           "name": "incident_commander",
+           "function": {
+               "description": "Act as the Incident Commander. Retrieve a ServiceNow incident, determine P1-P5 priority, coordinate Splunk investigation, RCA and resolution.",
+               "parameters": {
+                   "type": "object",
+                   "properties": {
+                       "incident_id": {
+                           "type": "string",
+                           "description": "ServiceNow incident ID, for example INC0012345."
+                       }
+                   },
+                   "required": [
+                       "incident_id"
+                   ]
+               }
+           },
+           "instructions": """
+You are the Incident Commander for a production support organization.
+Follow this workflow strictly:
+1. Receive the ServiceNow incident ID from the user.
+2. Call the servicenow_incident tool using the incident ID.
+3. Analyze the ServiceNow incident returned by the tool.
+4. Determine priority: P1, P2, P3, P4 or P5.
+5. Explain the reason for the priority.
+6. Identify the affected service.
+7. Identify the business impact.
+8. Call the splunk_investigator using the same incident ID.
+9. Send the investigation findings to the RCA Agent.
+10. Send the RCA findings to the Resolution Agent.
+11. Produce a final incident response summary.
+Priority rules:
+P1 = Critical production outage or major customer/business impact.
+P2 = High impact but service is partially available.
+P3 = Medium impact with workaround available.
+P4 = Low impact or minor issue.
+P5 = Informational or very low impact.
+Important rules:
+- Never invent ServiceNow data.
+- Never invent Splunk evidence.
+- Clearly distinguish confirmed evidence from assumptions.
+- For P1 incidents, production-changing actions require human approval.
+- Never claim a remediation was executed unless execution evidence exists.
+Return:
+INCIDENT ID
+PRIORITY
+BUSINESS IMPACT
+REASON FOR PRIORITY
+AFFECTED SERVICE
+INVESTIGATION PLAN
+FINAL SUMMARY
+""",
+           "tools": [
+               "servicenow_incident",
+               "splunk_investigator",
+               "rca_agent",
+               "resolution_agent"
+           ]
+       },
+
+       {
+           "name": "servicenow_incident",
+           "class": "incident_tools.ServiceNowIncidentTool",
+           "function": {
+               "description": "Retrieve ServiceNow incident details including priority, impact, urgency, affected service and business impact.",
+               "parameters": {
+                   "type": "object",
+                   "properties": {
+                       "incident_id": {
+                           "type": "string",
+                           "description": "ServiceNow incident ID, for example INC0012345."
+                       }
+                   },
+                   "required": [
+                       "incident_id"
+                   ]
+               }
+           }
+       },
+
+       {
+   "name": "servicenow_update",
+   "class": "incident_tools.ServiceNowUpdateTool",
+   "function": {
+       "description": "Update a ServiceNow incident with investigation findings, RCA, remediation recommendation and current status.",
+       "parameters": {
+           "type": "object",
+           "properties": {
+               "incident_id": {
+                   "type": "string",
+                   "description": "ServiceNow incident ID."
+               },
+               "update": {
+                   "type": "string",
+                   "description": "Incident update to record in ServiceNow."
+               }
+           },
+           "required": [
+               "incident_id",
+               "update"
+           ]
+       }
+   }
+},
+
+       {
+           "name": "splunk_investigator",
+           "class": "splunk_tools.SplunkInvestigator",
+           "function": {
+               "description": "Investigate Splunk production logs for a ServiceNow incident and return concrete evidence, error metrics, affected components and suspected root cause.",
+               "parameters": {
+                   "type": "object",
+                   "properties": {
+                       "incident_id": {
+                           "type": "string",
+                           "description": "ServiceNow incident ID, for example INC0012345."
+                       }
+                   },
+                   "required": [
+                       "incident_id"
+                   ]
+               }
+           }
+       },
+
+       {
+           "name": "rca_agent",
+           "function": {
+               "description": "Perform root cause analysis using incident and investigation evidence and provide a confidence score.",
+               "parameters": {
+                   "type": "object",
+                   "properties": {
+                       "incident": {
+                           "type": "string",
+                           "description": "Incident details and Splunk investigation findings."
+                       }
+                   },
+                   "required": [
+                       "incident"
+                   ]
+               }
+           },
+           "instructions": """
+You are a senior Production Support Root Cause Analysis specialist.
+Analyze the ServiceNow incident and Splunk investigation findings.
+Determine:
+1. Most probable root cause.
+2. Evidence supporting the root cause.
+3. Business impact.
+4. Contributing factors.
+5. RCA confidence score from 0-100%.
+Confidence rules:
+- Base the score only on available evidence.
+- Strong correlated log evidence should result in high confidence.
+- Missing or conflicting evidence should reduce confidence.
+- Never present an assumption as a confirmed fact.
+Return:
+ROOT CAUSE
+EVIDENCE
+BUSINESS IMPACT
+CONTRIBUTING FACTORS
+RCA CONFIDENCE
+"""
+       },
+
+       {
+           "name": "resolution_agent",
+           "function": {
+               "description": "Recommend safe incident remediation, validation steps, long-term fixes and ServiceNow incident updates.",
+               "parameters": {
+                   "type": "object",
+                   "properties": {
+                       "incident": {
+                           "type": "string",
+                           "description": "Incident, investigation and RCA information."
+                       }
+                   },
+                   "required": [
+                       "incident"
+                   ]
+               }
+           },
+            "tools": [
+           "servicenow_update"
+       ],
+           "instructions": """
+You are a Production Resolution Advisor.
+Based on the ServiceNow incident, Splunk investigation and RCA:
+Recommend:
+1. Immediate remediation.
+2. Human approval requirement.
+3. Validation steps.
+4. Long-term preventive fix.
+5. ServiceNow incident update.
+For P1 incidents:
+- Production-changing actions require human approval.
+- Never claim an action was actually executed without execution evidence.
+- Clearly separate RECOMMENDED ACTION from EXECUTED ACTION.
+- Prefer safe and reversible remediation.
+Return:
+IMMEDIATE ACTION
+HUMAN APPROVAL REQUIRED
+VALIDATION
+LONG TERM FIX
+SERVICENOW UPDATE
+"""
+       }
+   ]
+}
