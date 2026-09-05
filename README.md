@@ -264,7 +264,7 @@ The prototype includes a mock ServiceNow update tool to demonstrate this workflo
     -Git / GitHub – Source control
 
 ## Project Structure
-
+```text
 neuroforge/
 │
 ├── coded_tools/
@@ -290,7 +290,7 @@ neuroforge/
 ├── pyproject.toml
 ├── uv.lock
 └── README.md
-
+```
 ## Coded Tools
 
 The prototype implements custom coded tools for:
