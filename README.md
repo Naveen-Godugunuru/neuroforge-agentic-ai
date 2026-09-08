@@ -17,6 +17,7 @@ This process can be time-consuming, especially during critical P1 production inc
 ---
 ## Our Solution
 
+I created a multi-agent AI production incident response system. When a ServiceNow incident arrives, the Incident Commander determines its severity and coordinates specialized agents. The Splunk Investigator correlates production telemetry, the RCA Agent identifies the root cause with an evidence-based confidence score, and the Resolution Agent recommends a safe remediation. For critical P1 incidents, the system introduces a human approval gate before any production-changing action
 
 NeuroForge uses a multi-agent architecture where each agent has a specialized responsibility.
 The agents collaborate to transform a ServiceNow incident into an evidence-based RCA and safe remediation recommendation.
